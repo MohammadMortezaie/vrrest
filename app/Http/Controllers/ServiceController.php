@@ -2164,92 +2164,181 @@ class ServiceController extends Controller
         return view('services.localServices', ['SEOData' => $SEOData, 'localService' => $localService]);
 
     }
+
     public function localServicesDetail($lang, $city, $slug)
     {
-        $localService = LocalService::where(['city' => $city, 'slug' => $slug])->firstOrFail();
+        $localService = LocalService::where([
+            'city' => $city,
+            'slug' => $slug,
+            'is_active' => true,
+        ])->firstOrFail();
 
-        $latest = LocalService::activePosts(true, 3);
+        $locale = $lang === 'zh' ? 'zh' : 'en';
+        $title = $locale === 'zh' ? $localService->title_zh : $localService->title_en;
+        $description = $locale === 'zh' ? $localService->subtitle_zh : $localService->subtitle_en;
+        $content = $locale === 'zh' ? $localService->desc_zh : $localService->desc_en;
+        $locality = $localService->address_locality ?: str($localService->city)->headline()->toString();
+        $siteUrl = rtrim(config('seo.site_url'), '/');
+        $pageEnUrl = $siteUrl.'/en/'.$localService->city.'/'.$localService->slug;
+        $pageZhUrl = $siteUrl.'/zh/'.$localService->city.'/'.$localService->slug;
+        $canonicalUrl = $locale === 'zh' ? $pageZhUrl : $pageEnUrl;
+        $imagePath = (string) $localService->image;
+        $imageUrl = str_starts_with($imagePath, 'http')
+            ? $imagePath
+            : $siteUrl.'/'.ltrim($imagePath ?: 'img/water-damage/emergency-water-damage-drying-vancouver.webp', '/');
+        $areaServed = collect([$locality])
+            ->merge(preg_split('/[,;]+/', (string) $localService->area_served) ?: [])
+            ->map(static fn ($area) => trim((string) $area))
+            ->filter()
+            ->unique()
+            ->values()
+            ->map(static fn ($area) => ['@type' => 'AdministrativeArea', 'name' => $area])
+            ->all();
+        $faqItems = $this->extractLocalServiceFaqs($content);
+        $businessId = $siteUrl.'/#organization';
+        $serviceId = $canonicalUrl.'#service';
 
-        if ($lang == 'zh') {
+        $businessSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'HomeAndConstructionBusiness',
+            '@id' => $businessId,
+            'name' => 'VR Plus Restoration',
+            'url' => $siteUrl,
+            'image' => $imageUrl,
+            'telephone' => '+1-604-800-3900',
+            'email' => 'info@vrrestoration.ca',
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => $localService->street_address,
+                'addressLocality' => $locality,
+                'addressRegion' => $localService->address_region ?: 'BC',
+                'postalCode' => $localService->postal_code,
+                'addressCountry' => 'CA',
+            ],
+            'areaServed' => $areaServed,
+            'sameAs' => [
+                'https://www.linkedin.com/company/vr-plus-construction-and-restoration',
+                config('google_reviews.profile_url'),
+            ],
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'telephone' => '+1-604-800-3900',
+                'contactType' => 'emergency restoration service',
+                'availableLanguage' => ['English', 'Chinese'],
+            ],
+            'openingHoursSpecification' => [[
+                '@type' => 'OpeningHoursSpecification',
+                'dayOfWeek' => [
+                    'https://schema.org/Monday',
+                    'https://schema.org/Tuesday',
+                    'https://schema.org/Wednesday',
+                    'https://schema.org/Thursday',
+                    'https://schema.org/Friday',
+                    'https://schema.org/Saturday',
+                    'https://schema.org/Sunday',
+                ],
+                'opens' => '00:00',
+                'closes' => '23:59',
+            ]],
+            'aggregateRating' => [
+                '@type' => 'AggregateRating',
+                'ratingValue' => '5.0',
+                'reviewCount' => (string) config('google_reviews.review_count'),
+                'bestRating' => '5',
+            ],
+        ];
 
-            // Generate SEO Data EN
-            $SEOData = new SEOData(
-                title: $localService->title_zh,
-                description: $localService->subtitle_zh, // Assuming there's an excerpt or summary field
-                image: asset($localService->image), // Assuming image path is stored in the 'image' field
-                url: url()->current(),
-                schema: SchemaCollection::make()->add(
-                    fn(SEOData $SEOData) => [
-                        '@context' => 'https://schema.org',
-                        '@type' => 'Service',  // Use Service schema for service pages
-                        'serviceType' => $localService->title_zh, // Specify the type of service
-                        'provider' => [
-                            '@type' => 'LocalBusiness',
-                            'name' => 'VR Plus Restoration',
-                            'image' => asset($localService->image),
-                            'telephone' => '+16048003900',
-                            'address' => [
-                                '@type' => 'PostalAddress',
-                                'addressLocality' => $city,
-                                'addressRegion' => 'BC',
-                                'addressCountry' => 'CA',
-                            ],
-                            'sameAs' => 'https://www.vrrestoration.ca',
-                        ],
-                        'url' => url()->current(),
-                        'headline' => $localService->title_zh,
-                        'description' => $localService->subtitle_zh,
-                        'datePublished' => $localService->created_at->toIso8601String(),
-                        'dateModified' => $localService->updated_at->toIso8601String(),
-                        'contactPoint' => [
-                            '@type' => 'ContactPoint',
-                            'telephone' => '+16048003900',
-                            'contactType' => 'Customer Service'
-                        ]
-                    ]
-                ),
-            );
-        } else {
-            // Generate SEO Data EN
-            $SEOData = new SEOData(
-                title: $localService->title_en,
-                description: $localService->subtitle_en, // Assuming there's an excerpt or summary field
-                image: asset($localService->image), // Assuming image path is stored in the 'image' field
-                url: url()->current(),
-                schema: SchemaCollection::make()->add(
-                    fn(SEOData $SEOData) => [
-                        '@context' => 'https://schema.org',
-                        '@type' => 'Service',  // Use Service schema for service pages
-                        'serviceType' => $localService->title_en, // Specify the type of service
-                        'provider' => [
-                            '@type' => 'LocalBusiness',
-                            'name' => 'VR Plus Restoration',
-                            'image' => asset($localService->image),
-                            'telephone' => '+16048003900',
-                            'address' => [
-                                '@type' => 'PostalAddress',
-                                'addressLocality' => $city,
-                                'addressRegion' => 'BC',
-                                'addressCountry' => 'CA',
-                            ],
-                            'sameAs' => 'https://www.vrrestoration.ca',
-                        ],
-                        'url' => url()->current(),
-                        'headline' => $localService->title_en,
-                        'description' => $localService->subtitle_en,
-                        'datePublished' => $localService->created_at->toIso8601String(),
-                        'dateModified' => $localService->updated_at->toIso8601String(),
-                        'contactPoint' => [
-                            '@type' => 'ContactPoint',
-                            'telephone' => '+16048003900',
-                            'contactType' => 'Customer Service'
-                        ]
-                    ]
-                ),
-            );
+        if (is_numeric($localService->latitude) && is_numeric($localService->longitude)) {
+            $businessSchema['geo'] = [
+                '@type' => 'GeoCoordinates',
+                'latitude' => (float) $localService->latitude,
+                'longitude' => (float) $localService->longitude,
+            ];
         }
 
+        $schema = SchemaCollection::make()
+            ->add(fn (SEOData $SEOData) => $businessSchema)
+            ->add(fn (SEOData $SEOData) => [
+                '@context' => 'https://schema.org',
+                '@type' => 'Service',
+                '@id' => $serviceId,
+                'name' => $title,
+                'serviceType' => $title,
+                'description' => $description,
+                'url' => $canonicalUrl,
+                'image' => $imageUrl,
+                'provider' => ['@id' => $businessId],
+                'areaServed' => $areaServed,
+                'availableChannel' => [
+                    '@type' => 'ServiceChannel',
+                    'servicePhone' => [
+                        '@type' => 'ContactPoint',
+                        'telephone' => '+1-604-800-3900',
+                        'contactType' => 'emergency restoration service',
+                    ],
+                ],
+            ])
+            ->add(fn (SEOData $SEOData) => [
+                '@context' => 'https://schema.org',
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => [
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 1,
+                        'name' => __('Home'),
+                        'item' => $siteUrl.'/'.$locale,
+                    ],
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 2,
+                        'name' => __('localServices'),
+                        'item' => $siteUrl.'/'.$locale.'/local-services',
+                    ],
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 3,
+                        'name' => $title,
+                        'item' => $canonicalUrl,
+                    ],
+                ],
+            ]);
 
+        if ($faqItems !== []) {
+            $schema->add(fn (SEOData $SEOData) => [
+                '@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => array_map(static fn ($faq) => [
+                    '@type' => 'Question',
+                    'name' => $faq['question'],
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => $faq['answer'],
+                    ],
+                ], $faqItems),
+            ]);
+        }
+
+        $SEOData = new SEOData(
+            title: $title,
+            description: $description,
+            image: $imageUrl,
+            url: $canonicalUrl,
+            canonical_url: $canonicalUrl,
+            schema: $schema,
+            tags: [$title, $locality.' restoration', '24/7 emergency restoration', 'VR Plus Restoration'],
+            alternates: [
+                new AlternateTag(hreflang: 'en', href: $pageEnUrl),
+                new AlternateTag(hreflang: 'zh', href: $pageZhUrl),
+                new AlternateTag(hreflang: 'x-default', href: $pageEnUrl),
+            ],
+        );
+
+        $latest = LocalService::query()
+            ->where('is_active', true)
+            ->whereKeyNot($localService->getKey())
+            ->latest()
+            ->limit(3)
+            ->get();
 
         return view('services.localServicesDetail', [
             'localService' => $localService,
@@ -2257,6 +2346,100 @@ class ServiceController extends Controller
             'SEOData' => $SEOData,
         ]);
     }
+
+    /**
+     * Extract the visible FAQ section from CMS HTML so the schema always matches
+     * the questions and answers a visitor can read on the page.
+     *
+     * @return array<int, array{question: string, answer: string}>
+     */
+    private function extractLocalServiceFaqs(string $html): array
+    {
+        if (trim($html) === '' || ! class_exists(\DOMDocument::class)) {
+            return [];
+        }
+
+        $previousLibxmlState = libxml_use_internal_errors(true);
+        $document = new \DOMDocument('1.0', 'UTF-8');
+        $loaded = $document->loadHTML(
+            '<?xml encoding="UTF-8"><div id="local-service-content">'.$html.'</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+        );
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousLibxmlState);
+
+        if (! $loaded) {
+            return [];
+        }
+
+        $xpath = new \DOMXPath($document);
+        $headings = $xpath->query('//*[@id="local-service-content"]//h2 | //*[@id="local-service-content"]//h3');
+
+        if ($headings === false) {
+            return [];
+        }
+
+        $insideFaqSection = false;
+        $faqs = [];
+
+        foreach ($headings as $heading) {
+            $level = strtolower($heading->nodeName);
+            $headingText = $this->normalizeSchemaText($heading->textContent);
+
+            if ($level === 'h2') {
+                $isFaqHeading = preg_match('/frequently\s+asked|common\s+questions|常见问题|常見問題|FAQ/iu', $headingText) === 1;
+
+                if ($insideFaqSection && ! $isFaqHeading) {
+                    break;
+                }
+
+                $insideFaqSection = $isFaqHeading;
+
+                continue;
+            }
+
+            if (! $insideFaqSection || $headingText === '') {
+                continue;
+            }
+
+            $answerParts = [];
+            $sibling = $heading->nextSibling;
+
+            while ($sibling !== null) {
+                if ($sibling->nodeType === XML_ELEMENT_NODE && in_array(strtolower($sibling->nodeName), ['h2', 'h3'], true)) {
+                    break;
+                }
+
+                $text = $this->normalizeSchemaText($sibling->textContent);
+                if ($text !== '') {
+                    $answerParts[] = $text;
+                }
+
+                $sibling = $sibling->nextSibling;
+            }
+
+            $answer = trim(implode(' ', $answerParts));
+
+            if ($answer !== '') {
+                $faqs[] = [
+                    'question' => $headingText,
+                    'answer' => $answer,
+                ];
+            }
+
+            if (count($faqs) === 10) {
+                break;
+            }
+        }
+
+        return $faqs;
+    }
+
+    private function normalizeSchemaText(?string $text): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $text)));
+    }
+
     public function roofTarpBoard()
     {
         return view('services.roofTarpBoard');
