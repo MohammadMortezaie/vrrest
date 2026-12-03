@@ -80,6 +80,42 @@ class LocalServicePageTest extends TestCase
         $this->get('/en/'.$service->city.'/'.$service->slug)->assertNotFound();
     }
 
+    public function test_legacy_west_vancouver_url_redirects_permanently_and_preserves_query_parameters(): void
+    {
+        $service = $this->createLocalService();
+        $service->update(['slug' => 'water-damage-restoration']);
+
+        $response = $this->get('/en/west-vancouver/water-damage-restoration-west-vancouver?utm_source=google&utm_medium=organic&campaign=winter');
+
+        $response->assertStatus(301);
+        $location = $response->headers->get('Location');
+
+        $this->assertSame(
+            'https://vrrestoration.ca/en/west-vancouver/water-damage-restoration',
+            strtok($location, '?')
+        );
+
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $queryParameters);
+        $this->assertSame([
+            'campaign' => 'winter',
+            'utm_medium' => 'organic',
+            'utm_source' => 'google',
+        ], $queryParameters);
+
+        $this->get($location)->assertOk();
+    }
+
+    public function test_sitemap_uses_current_west_vancouver_url_and_omits_legacy_url(): void
+    {
+        $service = $this->createLocalService();
+        $service->update(['slug' => 'water-damage-restoration']);
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee('https://vrrestoration.ca/en/west-vancouver/water-damage-restoration', false)
+            ->assertDontSee('water-damage-restoration-west-vancouver', false);
+    }
+
     private function createLocalService(array $overrides = []): LocalService
     {
         static $sequence = 0;

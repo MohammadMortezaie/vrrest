@@ -9,6 +9,7 @@ use App\Http\Controllers\PostCategoryController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\UserController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 
@@ -33,6 +34,16 @@ Route::get('/seismic-retrofit-plan-single-family', function () {
 
 Route::get('/specialty-cleaning', function () {
     return redirect('/' . config('app.fallback_locale').'/specialty-cleaning', 301);
+});
+
+Route::get('/en/west-vancouver/water-damage-restoration-west-vancouver', function (Request $request) {
+    $destination = '/en/west-vancouver/water-damage-restoration';
+
+    if ($queryString = $request->getQueryString()) {
+        $destination .= '?'.$queryString;
+    }
+
+    return redirect($destination, 301);
 });
 
 Route::group(['prefix' => 'vr', 'middleware' => ['noindex.admin']], function () {

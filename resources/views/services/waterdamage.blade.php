@@ -250,6 +250,36 @@
                                     <p class="text-muted mb-0">Fast help for older buildings, river-area moisture issues, burst pipes, ceiling leaks, and flooded suites.</p>
                                 </div>
                             </div>
+                            <div class="col-md-4">
+                                <div class="h-100 bg-white rounded-4 shadow-sm p-4">
+                                    <h3 class="h5 fw-bold">
+                                        <a href="/en/west-vancouver/water-damage-restoration" class="text-decoration-none">
+                                            Water Damage Restoration in West Vancouver
+                                        </a>
+                                    </h3>
+                                    <p class="text-muted mb-0">Emergency extraction, structural drying, cleanup, and restoration support for West Vancouver properties.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="h-100 bg-white rounded-4 shadow-sm p-4">
+                                    <h3 class="h5 fw-bold">
+                                        <a href="/en/north-vancouver/water-damage-restoration-services" class="text-decoration-none">
+                                            Water Damage Restoration in North Vancouver
+                                        </a>
+                                    </h3>
+                                    <p class="text-muted mb-0">Fast water removal, moisture control, drying, and repair planning for North Vancouver homes and businesses.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="h-100 bg-white rounded-4 shadow-sm p-4">
+                                    <h3 class="h5 fw-bold">
+                                        <a href="/en/coquitlam/water-damage-coquitlam-costs-repairs" class="text-decoration-none">
+                                            Water Damage Restoration in Coquitlam
+                                        </a>
+                                    </h3>
+                                    <p class="text-muted mb-0">Local water damage assessment, drying, cleanup, and repair guidance for Coquitlam properties.</p>
+                                </div>
+                            </div>
                         </div>
 
                         <p class="mt-4 mb-0 text-muted">

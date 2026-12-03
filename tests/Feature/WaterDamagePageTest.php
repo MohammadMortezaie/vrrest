@@ -29,6 +29,20 @@ class WaterDamagePageTest extends TestCase
             $this->assertSame('eager', $xpath->evaluate('string(//figure[contains(@class,"wd-hero-image")]/img/@loading)'));
             $this->assertSame('high', $xpath->evaluate('string(//figure[contains(@class,"wd-hero-image")]/img/@fetchpriority)'));
 
+            if ($locale === 'en') {
+                $serviceAreaLinks = [
+                    '/en/west-vancouver/water-damage-restoration' => 'Water Damage Restoration in West Vancouver',
+                    '/en/north-vancouver/water-damage-restoration-services' => 'Water Damage Restoration in North Vancouver',
+                    '/en/coquitlam/water-damage-coquitlam-costs-repairs' => 'Water Damage Restoration in Coquitlam',
+                ];
+
+                foreach ($serviceAreaLinks as $href => $anchor) {
+                    $this->assertSame(1, $xpath->query(
+                        '//*[@id="water-damage-areas"]//a[@href="'.$href.'" and normalize-space(.)="'.$anchor.'"]'
+                    )->length);
+                }
+            }
+
             $ids = [];
             foreach ($xpath->query('//*[@id]') as $node) {
                 $id = $node->getAttribute('id');
