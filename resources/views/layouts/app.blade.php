@@ -29,15 +29,74 @@
 
     <meta name="google-site-verification" content="R1EKGLUcLxU0eX64P-8djuk-usXpwADojr2egg0iCeo" />
 
-    <!-- Google tag (gtag.js) -->
+    <!-- Google tag (gtag.js) - Google Analytics & Google Ads VR Restoration -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-91F7JWJ2FT"></script>
     <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
 
-    gtag('config', 'G-91F7JWJ2FT');
+        gtag('config', 'G-91F7JWJ2FT');
+        gtag('config', 'AW-16741981301');
     </script>
+    <script>
+        gtag('config', 'AW-16741981301/7QhzCJiL5M4dEPW4ma8-', {
+            'phone_conversion_number': '(604) 800-3900',
+            'phone_conversion_callback': function(formatted, mobile) {
+                if (!formatted || !mobile) {
+                    return;
+                }
+
+                function updatePhoneNumbers() {
+                    const phonePattern = /(?:\+?1[\s.-]*)?\(?604\)?[\s.-]*800[\s.-]*3900/g;
+
+                    document.querySelectorAll('a[href^="tel:"]').forEach(function(link) {
+                        const number = link.getAttribute('href').replace(/\D/g, '');
+                        if (link.isContentEditable || (number !== '16048003900' && number !== '6048003900')) {
+                            return;
+                        }
+
+                        link.href = 'tel:' + mobile;
+                        const label = link.getAttribute('aria-label');
+                        if (label) {
+                            link.setAttribute('aria-label', label.replace(phonePattern, formatted));
+                        }
+
+                        const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+                        let node;
+                        while ((node = walker.nextNode())) {
+                            node.nodeValue = node.nodeValue.replace(phonePattern, formatted);
+                        }
+                    });
+                }
+
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', updatePhoneNumbers, { once: true });
+                } else {
+                    updatePhoneNumbers();
+                }
+            }
+        });
+    </script>
+    <script>
+        function trackVRLead(leadId) {
+            if (!leadId || typeof gtag !== 'function') {
+                return;
+            }
+
+            gtag('event', 'conversion', {
+                'send_to': 'AW-16741981301/4OmuCJWL5M4dEPW4ma8-',
+                'value': 1.0,
+                'currency': 'CAD',
+                'transaction_id': String(leadId)
+            });
+        }
+    </script>
+    @if (session()->has('google_ads_lead_id'))
+        <script>
+            trackVRLead(@json(session('google_ads_lead_id')));
+        </script>
+    @endif
 
 </head>
 

@@ -397,7 +397,10 @@ class ServiceController extends Controller
             report($exception);
         }
 
-        return redirect($redirectUrl)->with('contact_success', __('Contact Form Success'));
+        return redirect($redirectUrl)->with([
+            'contact_success' => __('Contact Form Success'),
+            'google_ads_lead_id' => 'lead_' . $submission->id,
+        ]);
     }
 
     public function team()

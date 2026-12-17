@@ -45,22 +45,48 @@ class FormSubmissionTest extends TestCase
         $this->assertNotNull(FormSubmission::first()->email_sent_at);
     }
 
+    public function test_google_ads_tracks_each_saved_lead_only_on_the_success_redirect(): void
+    {
+        config(['mail.default' => 'array']);
+
+        foreach (['en' => 'contact-us', 'zh' => 'water-damage'] as $locale => $page) {
+            $url = url("/$locale/$page");
+            $this->get($url)->assertOk()->assertDontSee('trackVRLead("lead_', false);
+
+            $response = $this->post("/$locale/contact-submit", array_replace($this->payload(), [
+                'page_url' => $url,
+            ]));
+            $leadId = 'lead_' . FormSubmission::latest('id')->firstOrFail()->id;
+            $response->assertRedirect($url . '#contact-form-section')
+                ->assertSessionHas('google_ads_lead_id', $leadId);
+
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, 'trackVRLead("' . $leadId . '");'));
+            $this->get($url)->assertOk()->assertDontSee('trackVRLead("lead_', false);
+        }
+        $this->assertDatabaseCount('form_submissions', 2);
+    }
+
     public function test_email_failure_does_not_lose_the_submission_or_ask_customer_to_resubmit(): void
     {
         Mail::shouldReceive('send')->once()->andThrow(new \RuntimeException('SMTP unavailable'));
         $this->post('/zh/contact-submit', $this->payload())
-            ->assertSessionHas('contact_success')->assertSessionMissing('contact_error');
+            ->assertSessionHas('contact_success')->assertSessionMissing('contact_error')
+            ->assertSessionHas('google_ads_lead_id', 'lead_' . FormSubmission::sole()->id);
         $this->assertDatabaseHas('form_submissions', ['email_status' => 'failed', 'locale' => 'zh', 'email_sent_at' => null]);
     }
 
     public function test_invalid_and_spam_submissions_are_not_saved(): void
     {
         Mail::shouldReceive('send')->never();
-        $this->post('/en/contact-submit', array_replace($this->payload(), ['email' => 'invalid']))->assertSessionHasErrors('email');
-        $this->post('/en/contact-submit', array_replace($this->payload(), ['website' => 'spam']))->assertSessionHasErrors('website');
+        $this->post('/en/contact-submit', array_replace($this->payload(), ['email' => 'invalid']))
+            ->assertSessionHasErrors('email')->assertSessionMissing('google_ads_lead_id');
+        $this->post('/en/contact-submit', array_replace($this->payload(), ['website' => 'spam']))
+            ->assertSessionHasErrors('website')->assertSessionMissing('google_ads_lead_id');
         Http::swap(new \Illuminate\Http\Client\Factory);
         Http::fake(['www.google.com/recaptcha/*' => Http::response(['success' => false])]);
-        $this->post('/en/contact-submit', $this->payload())->assertSessionHas('contact_error');
+        $this->post('/en/contact-submit', $this->payload())->assertSessionHas('contact_error')
+            ->assertSessionMissing('google_ads_lead_id');
         $this->assertDatabaseCount('form_submissions', 0);
     }
 
@@ -69,7 +95,8 @@ class FormSubmissionTest extends TestCase
         Schema::drop('form_submissions');
         Mail::shouldReceive('send')->never();
         $this->post('/en/contact-submit', $this->payload())
-            ->assertSessionHas('contact_error')->assertSessionMissing('contact_success');
+            ->assertSessionHas('contact_error')->assertSessionMissing('contact_success')
+            ->assertSessionMissing('google_ads_lead_id');
     }
 
     public function test_only_active_admins_can_access_list_and_details(): void
