@@ -322,7 +322,7 @@
                     <a href="{{ route('blog', ['lang' => app()->getLocale()]) }}">{{ __('Blog') }}</a>
                     <a href="{{ route('contact', ['lang' => app()->getLocale()]) }}">{{ __('Contact Us') }}</a>
                     <a href="mailto:info@vrrestoration.ca">info@vrrestoration.ca</a>
-                    <a href="tel:+17783186796">+1 778-318-6796</a>
+                    <a href="tel:+16048003900">+1 (604) 800-3900</a>
                 </nav>
                 <section class="site-footer-locations" aria-labelledby="footer-locations-title">
                     <h2 id="footer-locations-title">{{ __('Footer Locations') }}</h2>
